@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mirror Move</title>
+  <meta name="description" content="Mirror Move — browser dance game: repeat the moves in front of your webcam.">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="#menu" class="logo" aria-label="Mirror Move">
+      <img src="assets/icon.svg" alt="" width="28" height="28"><span>Mirror Move</span>
+    </a>
+    <nav>
+      <a href="#library" data-i18n="nav.library">Library</a>
+      <a href="#editor" data-i18n="nav.create">Create</a>
+      <a href="#settings" data-i18n="nav.settings">Settings</a>
+      <a href="#about" data-i18n="nav.about">About</a>
+      <button id="lang-toggle" class="ghost small" type="button">EN</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- MENU -->
+    <section id="screen-menu" class="screen">
+      <div class="hero">
+        <h1>Mirror <span class="accent">Move</span></h1>
+        <p class="tagline" data-i18n="menu.tagline">Dance in front of your webcam and match the poses.</p>
+        <div class="hero-buttons">
+          <a class="btn primary big" href="#library" data-i18n="menu.play">Play</a>
+          <a class="btn big" href="#editor" data-i18n="menu.create">Create a chart</a>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="step"><b>1</b><h3 data-i18n="menu.s1.t">Pick a song</h3><p data-i18n="menu.s1.d">Open a chart from the library or by link. The video plays from YouTube, a direct link or your file.</p></div>
+        <div class="step"><b>2</b><h3 data-i18n="menu.s2.t">Step back</h3><p data-i18n="menu.s2.d">Stand 2–3 metres from the camera so your shoulders, hips and knees are in frame.</p></div>
+        <div class="step"><b>3</b><h3 data-i18n="menu.s3.t">Hit the poses</h3><p data-i18n="menu.s3.d">The next pose is shown in advance. Match it on time — Perfect, combo, rank S.</p></div>
+      </div>
+      <p class="privacy" data-i18n="menu.privacy">Everything runs in your browser. The camera image never leaves your device.</p>
+    </section>
+
+    <!-- LIBRARY -->
+    <section id="screen-library" class="screen" hidden>
+      <div class="screen-head">
+        <h2 data-i18n="lib.title">Library</h2>
+        <div class="toolbar">
+          <a class="btn primary" href="#editor" data-i18n="lib.new">New chart</a>
+          <label class="btn"><span data-i18n="lib.importFile">Import file</span><input id="lib-import-file" type="file" accept=".json,application/json" hidden></label>
+        </div>
+      </div>
+      <form id="lib-import-url" class="inline-form">
+        <input id="lib-import-url-input" type="url" data-i18n-ph="lib.urlPh" placeholder="https://…/chart.mirrormove.json">
+        <button class="btn" type="submit" data-i18n="lib.openUrl">Open by link</button>
+      </form>
+      <div id="lib-catalog" class="catalog" hidden>
+        <h3 data-i18n="lib.catalog">Shared charts</h3>
+        <div id="lib-catalog-list" class="chart-list"></div>
+      </div>
+      <h3 class="lib-mine" data-i18n="lib.mine">My charts</h3>
+      <div id="lib-list" class="chart-list"></div>
+      <div id="lib-empty" class="empty" hidden>
+        <p data-i18n="lib.empty">No charts yet. Create one from any dance video or open one by link.</p>
+      </div>
+    </section>
+
+    <!-- EDITOR -->
+    <section id="screen-editor" class="screen" hidden>
+      <div class="screen-head"><h2 id="ed-heading" data-i18n="ed.title">Chart editor</h2></div>
+      <div class="editor-grid">
+        <div class="panel ed-form">
+          <fieldset>
+            <legend data-i18n="ed.video">1. Video for analysis</legend>
+            <label class="btn file-btn"><span data-i18n="ed.pickFile">Choose a video file</span><input id="ed-file" type="file" accept="video/*" hidden></label>
+            <div class="or" data-i18n="ed.or">or a direct link</div>
+            <div class="row">
+              <input id="ed-url" type="url" placeholder="https://…/video.mp4">
+              <button id="ed-url-load" class="btn" type="button" data-i18n="ed.load">Load</button>
+            </div>
+            <p class="hint" data-i18n="ed.urlHint">A direct link must point to an .mp4/.webm file on a server that allows CORS. YouTube cannot be analysed directly: analyse a local copy and add the YouTube link below for playback.</p>
+            <div id="ed-source-info" class="source-info"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend data-i18n="ed.info">2. Info</legend>
+            <label><span data-i18n="ed.songTitle">Title</span><input id="ed-title" type="text" maxlength="120"></label>
+            <label><span data-i18n="ed.artist">Artist / dancer</span><input id="ed-artist" type="text" maxlength="120"></label>
+            <label><span data-i18n="ed.author">Chart author</span><input id="ed-author" type="text" maxlength="80"></label>
+            <label><span data-i18n="ed.credit">Video credit / licence</span><input id="ed-credit" type="text" maxlength="300" data-i18n-ph="ed.creditPh"></label>
+            <label><span data-i18n="ed.yt">Playback link (optional)</span><input id="ed-yt" type="url" placeholder="YouTube, VK, Rutube, Vimeo, Twitch, .mp4, .m3u8"></label>
+            <div id="ed-yt-detected" class="source-info"></div>
+          </fieldset>
+
+          <fieldset>
+            <legend data-i18n="ed.analyze">3. Pose analysis</legend>
+            <div class="row">
+              <label><span data-i18n="ed.model">Model</span>
+                <select id="ed-model">
+                  <option value="full" data-i18n="opt.full">Full (recommended)</option>
+                  <option value="heavy" data-i18n="opt.heavy">Heavy (most accurate, slow)</option>
+                  <option value="lite" data-i18n="opt.lite">Lite (fast)</option>
+                </select>
+              </label>
+              <label><span data-i18n="ed.fps">Samples / sec</span>
+                <select id="ed-fps"><option>10</option><option>15</option><option selected>20</option><option>30</option></select>
+              </label>
+            </div>
+            <div class="row">
+              <button id="ed-analyze" class="btn primary" type="button" data-i18n="ed.run" disabled>Analyse</button>
+              <button id="ed-abort" class="btn" type="button" data-i18n="ed.abort" hidden>Stop</button>
+            </div>
+            <progress id="ed-progress" max="1" value="0" hidden></progress>
+            <div id="ed-progress-text" class="hint"></div>
+          </fieldset>
+
+          <fieldset id="ed-cp-fieldset" disabled>
+            <legend data-i18n="ed.cps">4. Key poses</legend>
+            <div class="row">
+              <label><span data-i18n="ed.density">Density</span>
+                <select id="ed-density">
+                  <option value="easy" data-i18n="opt.easy">Easy (every ~2.4 s)</option>
+                  <option value="normal" selected data-i18n="opt.normal">Normal (~1.6 s)</option>
+                  <option value="hard" data-i18n="opt.hard">Hard (~1.1 s)</option>
+                </select>
+              </label>
+              <button id="ed-auto" class="btn" type="button" data-i18n="ed.auto">Auto-place</button>
+            </div>
+            <div class="row">
+              <button id="ed-add" class="btn" type="button" data-i18n="ed.add">+ At playhead</button>
+              <button id="ed-del" class="btn" type="button" data-i18n="ed.del">− Selected</button>
+              <span id="ed-cp-count" class="pill"></span>
+            </div>
+            <p class="hint" data-i18n="ed.cpHint">Click the timeline to seek, click a marker to select it. Keys: A — add, Delete — remove.</p>
+          </fieldset>
+
+          <fieldset id="ed-sync-fieldset" disabled>
+            <legend data-i18n="ed.sync">5. YouTube sync</legend>
+            <p class="hint" data-i18n="ed.syncHint">Play the YouTube preview and move the slider until the skeleton matches the dancer.</p>
+            <div class="row">
+              <input id="ed-offset" type="range" min="-10" max="10" step="0.01" value="0">
+              <input id="ed-offset-num" type="number" min="-60" max="60" step="0.01" value="0" class="num">
+              <span>s</span>
+            </div>
+          </fieldset>
+
+          <fieldset id="ed-save-fieldset" disabled>
+            <legend data-i18n="ed.saveLegend">6. Save</legend>
+            <label class="check"><input id="ed-keep-video" type="checkbox" checked> <span data-i18n="ed.keep">Keep the video file in this browser (to play without a link)</span></label>
+            <div class="row">
+              <button id="ed-save" class="btn primary" type="button" data-i18n="ed.save">Save to library</button>
+              <button id="ed-export" class="btn" type="button" data-i18n="ed.export">Export .json</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="panel ed-preview">
+          <div class="preview-tabs">
+            <button id="ed-tab-video" class="tab active" type="button" data-i18n="ed.tabVideo">Video</button>
+            <button id="ed-tab-yt" class="tab" type="button" data-i18n="ed.tabYt" disabled>YouTube</button>
+            <label class="check"><input id="ed-show-skel" type="checkbox" checked> <span data-i18n="ed.skel">Skeleton</span></label>
+          </div>
+          <div class="stage" id="ed-stage">
+            <video id="ed-video" playsinline controls preload="auto"></video>
+            <div id="ed-yt-host" class="yt-host" hidden></div>
+            <canvas id="ed-overlay" class="overlay-canvas"></canvas>
+            <div class="stage-empty" id="ed-stage-empty" data-i18n="ed.noVideo">Choose a video to start</div>
+          </div>
+          <div class="yt-controls" id="ed-yt-controls" hidden>
+            <button id="ed-yt-play" class="btn small" type="button">▶ / ❚❚</button>
+            <button id="ed-yt-back" class="btn small" type="button">−5 s</button>
+            <button id="ed-yt-fwd" class="btn small" type="button">+5 s</button>
+            <span id="ed-yt-time" class="pill"></span>
+          </div>
+          <canvas id="ed-timeline" class="timeline" height="90"></canvas>
+          <div class="cp-preview">
+            <canvas id="ed-cp-pose" width="160" height="160"></canvas>
+            <div class="hint" id="ed-cp-info"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAY -->
+    <section id="screen-play" class="screen play-screen" hidden>
+      <div class="play-main">
+        <div class="stage" id="pl-stage">
+          <video id="pl-video" playsinline preload="auto"></video>
+          <div id="pl-yt-host" class="yt-host no-pointer" hidden></div>
+          <canvas id="pl-overlay" class="overlay-canvas"></canvas>
+          <div id="pl-judge" class="judge"></div>
+          <div id="pl-countdown" class="countdown"></div>
+        </div>
+        <div class="progress" id="pl-progress"><div id="pl-progress-fill"></div><div id="pl-progress-marks"></div></div>
+      </div>
+      <aside class="play-side">
+        <div class="hud">
+          <div><div class="hud-label" data-i18n="pl.score">Score</div><div id="pl-score" class="hud-score">0</div></div>
+          <div><div class="hud-label" data-i18n="pl.combo">Combo</div><div id="pl-combo" class="hud-combo">0</div></div>
+        </div>
+        <div class="groove" title="Groove"><div id="pl-groove-fill"></div></div>
+        <div class="next-card" id="pl-next-card">
+          <div class="hud-label" data-i18n="pl.next">Next pose</div>
+          <div class="next-poses">
+            <canvas id="pl-next" width="220" height="220"></canvas>
+            <canvas id="pl-next2" width="110" height="110" class="next2"></canvas>
+          </div>
+          <div class="next-bar"><div id="pl-next-bar"></div></div>
+        </div>
+        <div class="cam" id="pl-cam-box">
+          <video id="pl-cam" playsinline muted></video>
+          <canvas id="pl-cam-overlay" class="overlay-canvas"></canvas>
+          <div id="pl-cam-msg" class="cam-msg"></div>
+        </div>
+        <div class="row">
+          <button id="pl-pause" class="btn" type="button" data-i18n="pl.pause">Pause</button>
+          <button id="pl-quit" class="btn" type="button" data-i18n="pl.quit">Quit</button>
+        </div>
+      </aside>
+
+      <div class="modal-overlay" id="pl-ready" hidden>
+        <div class="modal">
+          <h2 id="pl-ready-title"></h2>
+          <p id="pl-ready-credit" class="hint"></p>
+          <p data-i18n="pl.readyText">Step back until your shoulders, hips and knees are visible.</p>
+          <ul class="checks">
+            <li id="pl-chk-cam" data-i18n="pl.chkCam">Camera is on</li>
+            <li id="pl-chk-model" data-i18n="pl.chkModel">Pose model loaded</li>
+            <li id="pl-chk-video" data-i18n="pl.chkVideo">Video loaded</li>
+            <li id="pl-chk-body" data-i18n="pl.chkBody">Body is in frame</li>
+          </ul>
+          <div id="pl-ready-file" hidden>
+            <p data-i18n="pl.needFile">This chart uses a local video file. Choose the same file:</p>
+            <label class="btn"><span data-i18n="ed.pickFile">Choose a video file</span><input id="pl-file" type="file" accept="video/*" hidden></label>
+          </div>
+          <div id="pl-ready-error" class="error"></div>
+          <div class="row center">
+            <button id="pl-start" class="btn primary big" type="button" data-i18n="pl.start" disabled>Start</button>
+            <button id="pl-ready-back" class="btn" type="button" data-i18n="pl.back">Back</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-overlay" id="pl-paused" hidden>
+        <div class="modal">
+          <h2 data-i18n="pl.paused">Pause</h2>
+          <p id="pl-paused-msg" class="error"></p>
+          <div class="row center">
+            <button id="pl-resume" class="btn primary" type="button" data-i18n="pl.resume">Resume</button>
+            <button id="pl-restart" class="btn" type="button" data-i18n="pl.restart">Restart</button>
+            <button id="pl-quit2" class="btn" type="button" data-i18n="pl.quit">Quit</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="screen-results" class="screen" hidden>
+      <div class="results-head">
+        <div id="rs-grade" class="grade">S</div>
+        <div>
+          <h2 id="rs-title"></h2>
+          <div class="stats">
+            <div><span data-i18n="pl.score">Score</span><b id="rs-score"></b></div>
+            <div><span data-i18n="rs.accuracy">Accuracy</span><b id="rs-acc"></b></div>
+            <div><span data-i18n="rs.maxCombo">Max combo</span><b id="rs-combo"></b></div>
+            <div class="j-perfect"><span>Perfect</span><b id="rs-perfect"></b></div>
+            <div class="j-great"><span>Great</span><b id="rs-great"></b></div>
+            <div class="j-good"><span>Good</span><b id="rs-good"></b></div>
+            <div class="j-miss"><span>Miss</span><b id="rs-miss"></b></div>
+          </div>
+          <div id="rs-best" class="hint"></div>
+          <div class="row">
+            <button id="rs-retry" class="btn primary" type="button" data-i18n="rs.retry">Again</button>
+            <a class="btn" href="#library" data-i18n="rs.library">Library</a>
+          </div>
+        </div>
+      </div>
+      <h3 data-i18n="rs.gallery">Your poses</h3>
+      <div id="rs-gallery" class="gallery"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="screen-settings" class="screen" hidden>
+      <h2 data-i18n="nav.settings">Settings</h2>
+      <div class="panel settings">
+        <label><span data-i18n="st.camera">Camera</span><select id="st-camera"></select></label>
+        <label><span data-i18n="st.mirror">How to repeat the moves</span>
+          <select id="st-mirror">
+            <option value="mirror" data-i18n="opt.mirror">Like a mirror (recommended)</option>
+            <option value="direct" data-i18n="opt.direct">Same hand as the dancer</option>
+            <option value="any" data-i18n="opt.any">Either way</option>
+          </select>
+        </label>
+        <label><span data-i18n="st.strict">Judging</span>
+          <select id="st-strict">
+            <option value="relaxed" data-i18n="opt.relaxed">Relaxed</option>
+            <option value="normal" data-i18n="opt.normalJ">Normal</option>
+            <option value="strict" data-i18n="opt.strict">Strict</option>
+          </select>
+        </label>
+        <label><span data-i18n="st.model">Live model</span>
+          <select id="st-model">
+            <option value="lite" data-i18n="opt.lite">Lite (fast)</option>
+            <option value="full" data-i18n="opt.full">Full (recommended)</option>
+          </select>
+        </label>
+        <label><span data-i18n="st.speed">Playback speed (practice)</span>
+          <select id="st-speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option></select>
+        </label>
+        <label><span data-i18n="st.volume">Volume</span><input id="st-volume" type="range" min="0" max="1" step="0.05"></label>
+        <label><span data-i18n="st.latency">Camera latency compensation, ms</span><input id="st-latency" type="number" min="0" max="600" step="10" class="num"></label>
+        <label class="check"><input id="st-refskel" type="checkbox"> <span data-i18n="st.refskel">Draw the dancer's skeleton over the video</span></label>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="screen-about" class="screen" hidden>
+      <h2 data-i18n="nav.about">About</h2>
+      <div class="panel prose">
+        <p data-i18n="ab.p1">Mirror Move is a free browser dance game. Charts store pre-computed poses of the dancer, so the game only has to track you — it runs smoothly even on modest PCs.</p>
+        <h3 data-i18n="ab.credits">Credits</h3>
+        <p><span data-i18n="ab.inspired">Inspired by</span> <a href="https://pengindoramu.itch.io/amazingdancestar" target="_blank" rel="noopener">Amazing Dance Star</a> <span data-i18n="ab.by">by</span> <a href="https://pengindoramu.itch.io" target="_blank" rel="noopener">Pengindoramu</a>. <span data-i18n="ab.thanks">Thanks for the original idea!</span></p>
+        <p><span data-i18n="ab.mp">Pose tracking:</span> <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker" target="_blank" rel="noopener">MediaPipe Pose Landmarker</a> (Apache-2.0).</p>
+        <h3 data-i18n="ab.privacy">Privacy</h3>
+        <p data-i18n="menu.privacy">Everything runs in your browser. The camera image never leaves your device.</p>
+        <h3 data-i18n="ab.rights">Videos and music</h3>
+        <p data-i18n="ab.rightsText">Mirror Move does not host any videos. Charts only contain pose data and a link; the video is played from its original source. Share charts only for videos you are allowed to use.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
